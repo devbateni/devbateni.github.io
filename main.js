@@ -370,12 +370,20 @@
    * 5. Dynamic Borderless JB Cobalt-Nebula Tab Favicon (Chrome / Firefox / Edge)
    *    Safari falls back cleanly to static favicon.ico / PNG / apple-touch-icon
    * ----------------------------------------------------------------------- */
-  const faviconLink = document.getElementById('dynamic-favicon');
+  let faviconLink = null;
   const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
   let faviconState = null;
 
   function initAnimatedFavicon() {
-    if (!faviconLink || isSafari || prefersReducedMotion) return;
+    if (isSafari || prefersReducedMotion) return;
+
+    document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]').forEach((el) => {
+      el.remove();
+    });
+    faviconLink = document.createElement('link');
+    faviconLink.rel = 'icon';
+    faviconLink.type = 'image/png';
+    document.head.appendChild(faviconLink);
 
     const s = 64;
     const tile = document.createElement('canvas');
