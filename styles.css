@@ -103,7 +103,7 @@ body {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 300;
-  font-size: clamp(3rem, 9.6vw, 6.6rem);
+  font-size: clamp(2.2rem, 9.6vw, 6.6rem);
   line-height: 1.02;
   letter-spacing: 0.018em;
   white-space: nowrap;
@@ -111,7 +111,7 @@ body {
   opacity: 0;
   transform: translateY(18px) rotateX(8deg);
   transform-origin: center bottom;
-  animation: depthReveal 620ms var(--ease-out) 260ms forwards;
+  animation: depthReveal 520ms var(--ease-out) 20ms forwards;
 }
 
 @keyframes depthReveal {
@@ -147,7 +147,7 @@ body {
   opacity: 0;
   transform: translateY(7px);
   filter: blur(4px);
-  animation: wordReveal 420ms var(--ease-out) calc(480ms + var(--wd, 0ms)) forwards;
+  animation: wordReveal 420ms var(--ease-out) calc(160ms + var(--wd, 0ms)) forwards;
 }
 
 @keyframes wordReveal {
@@ -183,7 +183,7 @@ body {
   -webkit-background-clip: text;
   background-clip: text;
   opacity: 0;
-  animation: sheenSweep 1150ms var(--ease-out) 960ms forwards;
+  animation: sheenSweep 1050ms var(--ease-out) 540ms forwards;
 }
 
 @keyframes sheenSweep {
@@ -212,7 +212,7 @@ body {
   gap: 0.9rem 1.85rem;
   opacity: 0;
   transform: translateY(10px);
-  animation: slideUp 420ms var(--ease-out) 760ms forwards;
+  animation: slideUp 380ms var(--ease-out) 340ms forwards;
 }
 
 @keyframes slideUp {
@@ -227,7 +227,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.42rem;
-  padding: 0.25rem 0.1rem;
+  padding: 0.4rem 0.15rem;
   font-size: 0.84375rem;
   font-weight: 400;
   line-height: 1.4;
@@ -285,7 +285,7 @@ body {
   text-align: center;
   opacity: 0;
   transform: translateY(6px);
-  animation: slideUp 380ms var(--ease-out) 860ms forwards;
+  animation: slideUp 340ms var(--ease-out) 420ms forwards;
 }
 
 .copyright {

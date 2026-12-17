@@ -36,6 +36,7 @@
 
   let width = 0;
   let height = 0;
+  let currentDpr = 1;
 
   const pointer = {
     x: 0.65,
@@ -267,6 +268,7 @@
   function render2DFallback(t, intro, ptrX, ptrY, ptrActive) {
     if (!ctx2d) return;
 
+    ctx2d.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
     ctx2d.fillStyle = '#04060a';
     ctx2d.fillRect(0, 0, width, height);
 
@@ -329,7 +331,7 @@
       if (pointer.active < 0.002 && pointer.targetActive === 0) pointer.active = 0;
     }
 
-    const intro = prefersReducedMotion ? 1.0 : easeOutCubic(simTime / 1.15);
+    const intro = prefersReducedMotion ? 1.0 : (0.35 + 0.65 * easeOutCubic(simTime / 0.65));
 
     if (glState) {
       const { gl, prog, vao, uRes, uTime, uIntro, uPointer, uPointerActive } = glState;
@@ -356,11 +358,162 @@
   }
 
   function resize() {
+    currentDpr = Math.min(window.devicePixelRatio || 1, 2);
     width = Math.max(1, window.innerWidth);
     height = Math.max(1, window.innerHeight);
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = Math.round(width * currentDpr);
+    canvas.height = Math.round(height * currentDpr);
     renderFrame(0);
+  }
+
+  /* --------------------------------------------------------------------------
+   * 5. Dynamic Borderless JB Cobalt-Nebula Tab Favicon (Chrome / Firefox / Edge)
+   *    Safari falls back cleanly to static favicon.ico / PNG / apple-touch-icon
+   * ----------------------------------------------------------------------- */
+  const faviconLink = document.getElementById('dynamic-favicon');
+  const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+  let faviconState = null;
+
+  function initAnimatedFavicon() {
+    if (!faviconLink || isSafari || prefersReducedMotion) return;
+
+    const s = 64;
+    const tile = document.createElement('canvas');
+    tile.width = s;
+    tile.height = s;
+    const ctx = tile.getContext('2d');
+
+    const letterBuf = document.createElement('canvas');
+    letterBuf.width = s;
+    letterBuf.height = s;
+    const lctx = letterBuf.getContext('2d');
+
+    const buildMask = () => {
+      const tmp = document.createElement('canvas');
+      tmp.width = s * 2;
+      tmp.height = s * 2;
+      const tctx = tmp.getContext('2d');
+      tctx.font = '700 ' + (s * 0.56) + 'px "Plus Jakarta Sans", system-ui, sans-serif';
+      tctx.textBaseline = 'alphabetic';
+      tctx.textAlign = 'left';
+      tctx.fillStyle = '#000';
+
+      const mJ = tctx.measureText('J');
+      const gap = 0;
+      const startX = s * 0.5;
+      const baseY = s * 1.1;
+
+      tctx.fillText('J', startX, baseY);
+      tctx.fillText('B', startX + mJ.width + gap, baseY);
+
+      const data = tctx.getImageData(0, 0, tmp.width, tmp.height).data;
+      let minX = tmp.width, minY = tmp.height, maxX = -1, maxY = -1;
+      for (let y = 0; y < tmp.height; y++) {
+        for (let x = 0; x < tmp.width; x++) {
+          if (data[(y * tmp.width + x) * 4 + 3] > 8) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      const shiftX = s * 0.5 - (minX + maxX + 1) * 0.5;
+      const shiftY = s * 0.5 - (minY + maxY + 1) * 0.5;
+
+      const mask = document.createElement('canvas');
+      mask.width = s;
+      mask.height = s;
+      const mctx = mask.getContext('2d');
+      mctx.font = tctx.font;
+      mctx.textBaseline = 'alphabetic';
+      mctx.textAlign = 'left';
+      mctx.fillStyle = '#04060a';
+      mctx.fillText('J', startX + shiftX, baseY + shiftY);
+      mctx.fillText('B', startX + mJ.width + gap + shiftX, baseY + shiftY);
+      return mask;
+    };
+
+    const start = () => {
+      faviconState = {
+        s,
+        tile,
+        ctx,
+        letterBuf,
+        lctx,
+        mask: buildMask(),
+        lastUpdate: 0,
+      };
+    };
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(start);
+    } else {
+      start();
+    }
+  }
+
+  function updateAnimatedFavicon(timestamp) {
+    if (!faviconState || prefersReducedMotion || document.hidden) return;
+    if (timestamp - faviconState.lastUpdate < 66) return;
+    faviconState.lastUpdate = timestamp;
+
+    const { s, tile, ctx, letterBuf, lctx, mask } = faviconState;
+    const t = timestamp / 1000;
+    const intensity = 0.76 + 0.24 * Math.sin(t * 1.25);
+
+    ctx.clearRect(0, 0, s, s);
+    const pad = s * 0.02;
+    const r = s * 0.22;
+    ctx.beginPath();
+    ctx.moveTo(pad + r, pad);
+    ctx.arcTo(s - pad, pad, s - pad, s - pad, r);
+    ctx.arcTo(s - pad, s - pad, pad, s - pad, r);
+    ctx.arcTo(pad, s - pad, pad, pad, r);
+    ctx.arcTo(pad, pad, s - pad, pad, r);
+    ctx.closePath();
+    ctx.fillStyle = '#f6f8fb';
+    ctx.fill();
+
+    lctx.globalCompositeOperation = 'source-over';
+    lctx.clearRect(0, 0, s, s);
+    lctx.drawImage(mask, 0, 0);
+    lctx.globalCompositeOperation = 'source-atop';
+
+    const nt = t * 0.92;
+    lctx.fillStyle = 'rgba(28, 72, 184, ' + (0.72 * intensity).toFixed(3) + ')';
+    lctx.fillRect(0, 0, s, s);
+
+    const x1 = s * (0.48 + Math.sin(nt * 1.15) * 0.38);
+    const y1 = s * (0.48 + Math.cos(nt * 0.85) * 0.30);
+    const g1 = lctx.createRadialGradient(x1, y1, 0, x1, y1, s * 0.56);
+    g1.addColorStop(0.0, 'rgba(72, 134, 255, ' + intensity.toFixed(3) + ')');
+    g1.addColorStop(0.45, 'rgba(37, 99, 235, ' + (0.88 * intensity).toFixed(3) + ')');
+    g1.addColorStop(1.0, 'rgba(18, 44, 118, 0)');
+    lctx.fillStyle = g1;
+    lctx.fillRect(0, 0, s, s);
+
+    const x2 = s * (0.52 + Math.cos(nt * 0.95 + 1.5) * 0.36);
+    const y2 = s * (0.50 + Math.sin(nt * 1.2 + 0.6) * 0.28);
+    const g2 = lctx.createRadialGradient(x2, y2, 0, x2, y2, s * 0.42);
+    g2.addColorStop(0.0, 'rgba(176, 212, 255, ' + (0.98 * intensity).toFixed(3) + ')');
+    g2.addColorStop(0.42, 'rgba(96, 165, 250, ' + (0.75 * intensity).toFixed(3) + ')');
+    g2.addColorStop(1.0, 'rgba(37, 99, 235, 0)');
+    lctx.fillStyle = g2;
+    lctx.fillRect(0, 0, s, s);
+
+    const x3 = s * (0.42 + Math.sin(nt * 0.7 + 3.2) * 0.30);
+    const y3 = s * (0.58 + Math.cos(nt * 0.62 + 2.1) * 0.26);
+    const g3 = lctx.createRadialGradient(x3, y3, 0, x3, y3, s * 0.44);
+    g3.addColorStop(0.0, 'rgba(8, 22, 68, ' + (0.72 * intensity).toFixed(3) + ')');
+    g3.addColorStop(1.0, 'rgba(8, 22, 68, 0)');
+    lctx.fillStyle = g3;
+    lctx.fillRect(0, 0, s, s);
+
+    ctx.drawImage(letterBuf, 0, 0);
+    faviconLink.type = 'image/png';
+    faviconLink.href = tile.toDataURL('image/png');
   }
 
   function tick(timestamp) {
@@ -375,6 +528,7 @@
 
     simTime += dt;
     renderFrame(dt);
+    updateAnimatedFavicon(timestamp);
 
     rafId = requestAnimationFrame(tick);
   }
@@ -421,6 +575,7 @@
   mountContactEmail();
   initRenderer();
   resize();
+  initAnimatedFavicon();
 
   if (!prefersReducedMotion) {
     startLoop();
